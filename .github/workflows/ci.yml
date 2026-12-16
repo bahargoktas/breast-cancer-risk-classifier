@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run unit tests
+        run: python -m pytest -q
+      - name: Pipeline smoke test
+        run: python train.py --out /tmp/bcrisk-smoke
+      - name: Validate generated metrics
+        run: python -c 'import json; d=json.load(open("/tmp/bcrisk-smoke/metrics.json")); assert d["test_at_tuned_threshold"]["sensitivity"] >= 0.9'
